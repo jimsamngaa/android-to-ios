@@ -71,6 +71,11 @@ def load_env(path):
                 os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
+def _one_line(s):
+    """多行文字（有换行、制表符）会让画图出错，统一压成一行。"""
+    return re.sub(r"\s+", " ", str(s or "")).strip()
+
+
 def normalize(data):
     """把任何输入整理成干净的 {"page": ..., "items": [...]}，不认识的字段会被丢掉。"""
     if not isinstance(data, dict):
@@ -80,7 +85,7 @@ def normalize(data):
         if not isinstance(it, dict):
             continue
         kind = it.get("type") if it.get("type") in TYPES else "text"
-        out = {"type": kind, "text": str(it.get("text") or "").strip()[:120 if kind == "tabbar" else 80]}
+        out = {"type": kind, "text": _one_line(it.get("text"))[:120 if kind == "tabbar" else 80]}
         if it.get("src") in ("tree", "ai"):
             out["src"] = it["src"]  # 记下这一项是规则（tree）还是 AI 给的
         if kind == "navbar" and it.get("back"):
@@ -95,7 +100,7 @@ def normalize(data):
             if re.fullmatch(r"#[0-9a-fA-F]{6}", str(it.get("color") or "")):
                 out["color"] = it["color"]
         items.append(out)
-    return {"page": str(data.get("page") or "页面").strip()[:40] or "页面", "items": items}
+    return {"page": _one_line(data.get("page"))[:40] or "页面", "items": items}
 
 
 def _groups(items):

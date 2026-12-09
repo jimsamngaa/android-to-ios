@@ -39,15 +39,21 @@ function showData() {
 }
 
 // 和本地程序（app.py）说话
-async function callApi(url, options) {
+async function callApi(url, options, seconds = 150) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), seconds * 1000);
   let res;
-  try { res = await fetch(url, options); }
-  catch (e) { throw new Error("连不上本地程序，请确认黑色窗口还开着。"); }
+  try { res = await fetch(url, { ...options, signal: ctl.signal }); }
+  catch (e) {
+    throw new Error(e.name === "AbortError"
+      ? "本地程序没有回应。请点一下黑色窗口，按一下回车键，再回到网页重试。"
+      : "连不上本地程序，请确认黑色窗口还开着。");
+  } finally { clearTimeout(timer); }
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error || "出错了，请再试一次。");
   return body;
 }
-const post = (url, obj) => callApi(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(obj) });
+const post = (url, obj, seconds) => callApi(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(obj) }, seconds);
 
 async function run(id, text, work) {
   say(id, text);
@@ -55,10 +61,15 @@ async function run(id, text, work) {
 }
 
 // 规则：生成 SwiftUI 代码和 iOS 预览图（不用 AI）
+let generating = false;
 async function generate() {
-  say("status2", "生成中…");
+  if (generating) return;  // 正在生成时，再点没用，避免同时画两张
+  generating = true;
+  $("btn-generate").disabled = true;
+  const note = (m) => { say("status2", m); say("status4", m); };  // 结果同时显示在按钮旁边和下面
+  note("生成中…");
   try {
-    const body = await post("/api/generate", data);
+    const body = await post("/api/generate", data, 20);
     data = body.data;
     showData();
     $("code").value = body.swift;
@@ -66,11 +77,18 @@ async function generate() {
     $("preview").hidden = false;
     $("placeholder").hidden = true;
     ready = true;
-    say("status2", "已生成。请看一眼预览，没问题再勾选“我亲自看过”。");
+    note("已生成（" + new Date().toLocaleTimeString() + "）。请看一眼预览，没问题再勾选“我亲自看过”。");
   } catch (e) {
-    say("status2", e.message);
+    note(e.message);
   }
+  generating = false;
+  $("btn-generate").disabled = false;
 }
+$("preview").onerror = () => {
+  ready = false;
+  say("status2", "预览图没有加载出来，请再点一次“重新生成”。");
+  say("status4", "预览图没有加载出来，请再点一次“重新生成”。");
+};
 
 async function loaded(body, id) {
   data = body.data;

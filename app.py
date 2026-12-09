@@ -1,11 +1,14 @@
 """app.py —— 网站的“门卫”：接收请求，调用 converter.py，把结果交还给网页。"""
 import json
+import logging
 import os
+import socket
 import threading
 import time
 import webbrowser
 
 from flask import Flask, jsonify, render_template, request, send_from_directory
+from werkzeug.exceptions import HTTPException
 
 import converter
 
@@ -20,6 +23,7 @@ app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024  # 上传最大 20 MB
 IMAGES = (".png", ".jpg", ".jpeg")
 OUTPUT_FILES = {"ios-screenshot.png", "ContentView.swift", "page.json"}
+RENDER_LOCK = threading.Lock()  # 一次只画一张图，避免同时点两下互相打架
 
 
 def fail(message, code=400):
@@ -34,6 +38,15 @@ def app_error(e):
 @app.errorhandler(413)
 def too_big(_):
     return fail("文件太大了（超过 20 MB），请换一个小一点的。", 413)
+
+
+@app.errorhandler(Exception)
+def unexpected(e):
+    """意外出错时，也返回看得懂的中文提示，而不是一整页英文错误。"""
+    if isinstance(e, HTTPException):
+        return e
+    app.logger.exception("程序出错")
+    return fail("程序内部出错了（%s）。请把黑色窗口里最后几行发给我。" % str(e)[:100], 500)
 
 
 def new_name(ext):
@@ -111,11 +124,12 @@ def generate():
     """规则：JSON 清单 -> SwiftUI 代码 + iOS 风格图片，存进 outputs/。"""
     data = converter.normalize(request.get_json(silent=True))
     code = converter.to_swiftui(data)
-    converter.render_png(data, os.path.join(OUTPUTS, "ios-screenshot.png"))
-    with open(os.path.join(OUTPUTS, "ContentView.swift"), "w", encoding="utf-8") as fh:
-        fh.write(code)
-    with open(os.path.join(OUTPUTS, "page.json"), "w", encoding="utf-8") as fh:
-        json.dump(data, fh, ensure_ascii=False, indent=2)
+    with RENDER_LOCK:  # 一次只画一张图
+        converter.render_png(data, os.path.join(OUTPUTS, "ios-screenshot.png"))
+        with open(os.path.join(OUTPUTS, "ContentView.swift"), "w", encoding="utf-8") as fh:
+            fh.write(code)
+        with open(os.path.join(OUTPUTS, "page.json"), "w", encoding="utf-8") as fh:
+            json.dump(data, fh, ensure_ascii=False, indent=2)
     return jsonify({"data": data, "swift": code})
 
 
@@ -136,10 +150,30 @@ def outputs(name):
     return resp
 
 
+def unfreeze_console():
+    """Windows 黑色窗口有个“快速编辑”：用鼠标点一下窗口，程序就会暂停，网页就会“没响应”。这里把它关掉。"""
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        k = ctypes.windll.kernel32
+        handle = k.GetStdHandle(-10)  # 标准输入
+        mode = ctypes.c_uint32()
+        if k.GetConsoleMode(handle, ctypes.byref(mode)):
+            k.SetConsoleMode(handle, (mode.value & ~0x0040) | 0x0080)  # 关掉快速编辑
+    except Exception:
+        pass
+
+
 if __name__ == "__main__":
     url = "http://127.0.0.1:5000"
+    with socket.socket() as probe:  # 端口已被占用，多半是上一次的黑色窗口还开着
+        if probe.connect_ex(("127.0.0.1", 5000)) == 0:
+            raise SystemExit("启动失败：5000 端口已经被占用，多半是上一次的黑色窗口还开着（旧版本也算）。请先关掉它，再重新启动。")
+    unfreeze_console()
+    logging.getLogger("werkzeug").setLevel(logging.ERROR)  # 不再每个请求都往黑色窗口写一行
     print("已启动！请在浏览器打开：" + url)
     print("AI 补漏：" + ("已开启" if converter.ai_ready() else "未开启（不影响核心功能）"))
     print("用完后，关闭这个窗口，或按 Ctrl+C，就会停止。")
     threading.Timer(1.0, lambda: webbrowser.open(url)).start()
-    app.run(host="127.0.0.1", port=5000)
+    app.run(host="127.0.0.1", port=5000, threaded=True)
