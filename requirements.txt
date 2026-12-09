@@ -1,2 +1,3 @@
 Flask>=3.0
 Pillow>=10.1
+uiautomator2>=3.0

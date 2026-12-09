@@ -22,10 +22,15 @@ button:disabled { opacity: .5; cursor: default; }
 .row { display: flex; gap: 6px; margin-bottom: 6px; }
 .row input { flex: 1; min-width: 0; }
 .row select, input[type=text] { border: 1px solid #d9dadf; background: #f6f6f8; border-radius: 8px; padding: 6px 8px; }
+.row.from-ai input, .row.from-ai select { background: #fff6c9; border-color: #e0b800; }
+.row.unk input, .row.unk select { background: #ffe9e9; border-color: #e07070; }
 .row button { padding: 4px 10px; }
+.ai-box { margin: 14px 0 0; padding: 10px; border: 1px solid #e3e4e8; border-radius: 10px; }
+.ai-box .bar input { flex: 1; min-width: 0; }
+.check { display: block; margin-top: 14px; font-weight: 600; }
 pre, textarea { margin: 10px 0 0; padding: 10px; width: 100%; background: #f6f6f8; border: 1px solid #e3e4e8; border-radius: 8px; font: 12px/1.5 Consolas, monospace; }
 pre { overflow: auto; max-height: 220px; }
-textarea { height: 280px; resize: vertical; }
+textarea { height: 300px; resize: vertical; }
 .phone { position: relative; width: 100%; max-width: 390px; aspect-ratio: 390 / 844; margin: 10px auto; border-radius: 46px; box-shadow: 0 0 0 10px #1c1c1e; background: #f2f2f7; overflow: hidden; }
 .phone img { display: block; width: 100%; height: 100%; }
 #placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 30px; text-align: center; color: #8e8e93; }

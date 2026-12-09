@@ -1,7 +1,24 @@
-# 安卓截图转 iOS 界面（Windows 本地版）
+# 安卓截图转 iOS 界面 v1.1（Windows 本地版）
 
-把一张安卓手机截图变成三样东西：① 元素清单（JSON）② SwiftUI 代码 ③ iOS 风格的界面图片。
-全部在你自己的 Windows 电脑上运行，不需要 Mac，不需要 Xcode。
+把安卓界面变成：① 元素清单（JSON）② SwiftUI 代码 ③ iOS 风格的界面图片。全部在你自己的 Windows 电脑上运行，不需要 Mac，不需要 Xcode。
+
+## 核心不用 AI
+
+| 步骤 | 做法 | 用 AI 吗 |
+| --- | --- | --- |
+| 拿安卓界面结构 | 用 uiautomator2 从手机读取真实的 UI 树（或选一个导出的 XML 文件） | 不用 |
+| UI 树转 JSON | 规则（`converter.py` 里的 `tree_to_json`） | 不用 |
+| 安卓组件转 iOS 组件 | 映射表（见下面“映射表”） | 不用 |
+| JSON 转 SwiftUI 代码 | 模板 + 规则 | 不用 |
+| 画 iOS 风格图片 | 规则（Pillow 画图） | 不用 |
+
+AI 只在下面 3 种情况补漏，是可选的，要你自己点按钮才会用：
+
+1. **只有截图、没有 UI 树**：截图没有层级信息，才让 AI 看图认字、认组件（选文件时只选了图片就会这样）。
+2. **映射表里没有的自定义组件**：点“用 AI 猜未知组件”。
+3. **一句话微调**：例如“把保存按钮改得再圆一点”，也可以用来处理规则没覆盖的复杂布局。
+
+AI 给的、改的内容，在中间清单里会标成黄色。**最终“像不像 iOS、能不能用”必须由你亲眼看一遍**：勾选“我亲自看过预览”之后，才能复制和下载。
 
 ## 开始之前（只做一次）：安装 Python
 
@@ -11,43 +28,31 @@
 
 ## 第一步：解压，打开黑色命令窗口
 
-1. 右键 `android-to-ios.zip`，选“全部解压缩”，放在好找的地方，比如 `D:\`。
-2. 打开解压出来的 `android-to-ios` 文件夹，里面能看到 `app.py` 就对了。
+1. 右键 `android-to-ios-v1.1.zip`，选“全部解压缩”，放在好找的地方，比如 `D:\`。
+2. 打开解压出来的 `android-to-ios-v1.1` 文件夹，里面能看到 `app.py` 就对了。
 3. 点一下文件夹顶部的地址栏，输入 `cmd`，按回车。会弹出一个黑色窗口，并且已经位于这个文件夹里。
 
-## 第二步：安装需要的两个小工具（只做一次）
+## 第二步：安装需要的小工具（只做一次）
 
-在黑色窗口里输入下面这一行，按回车，等它跑完（大约一两分钟）：
+在黑色窗口里输入下面这一行，按回车，等它跑完（可能要几分钟）：
 
 ```
 pip install -r requirements.txt
 ```
 
-如果提示 “pip 不是内部或外部命令”，改用这一行：
+- 如果提示 “pip 不是内部或外部命令”，改用：`python -m pip install -r requirements.txt`
+- 如果最后几行是红色错误，并且提到 `uiautomator2`，先只装最基本的两个，其他功能照样能用（只是不能直接连手机）：`pip install Flask Pillow`
 
-```
-python -m pip install -r requirements.txt
-```
+## 第三步：启动程序
 
-## 第三步：设置密钥，启动程序
-
-识别截图要请 Claude 来看图，所以需要一个密钥（API Key）。
-
-1. 打开 https://console.anthropic.com ，注册并登录。在 “API Keys” 里点 “Create Key”，复制那串以 `sk-ant-` 开头的密钥。账户里要先充一点余额，按用量收费，识别一张截图通常很便宜。
-2. 回到黑色窗口，输入下面这一行（把后半段换成你自己的密钥，前后不要加引号和空格），按回车：
-
-```
-set ANTHROPIC_API_KEY=sk-ant-你的密钥
-```
-
-3. 再输入下面这一行，按回车：
+在黑色窗口里输入下面这一行，按回车：
 
 ```
 python app.py
 ```
 
 看到 “已启动！” 就成功了。**这个黑色窗口要一直开着**，关掉它程序就停了。
-（窗口里出现 “development server” 的黄色提示是正常的，不用管。）
+（窗口里出现 “development server” 的警告是正常的，不用管。）
 
 ## 运行起来后，在浏览器打开这个地址
 
@@ -57,50 +62,77 @@ http://127.0.0.1:5000
 
 一般会自动打开。没有打开的话，把上面这个地址复制到 Chrome 或 Edge 的地址栏。
 
-## 怎么用
+## 先试一下（不需要手机，也不需要密钥）
 
-1. 左边选一张安卓截图，点“识别这张截图”。
-2. 中间会出现识别清单。文字和类型都可以改，改完点“重新生成”。
-3. 右边是 iOS 风格的预览图。
-4. 下面三个按钮：复制 SwiftUI 代码、下载 SwiftUI 代码文件、下载 iOS 界面截图 PNG。
+点左边的“载入示例 UI 树”。几秒钟后你会看到：中间是规则转出来的清单，右边是 iOS 风格预览（有 Navigation Bar 和 Tab Bar），下面是 SwiftUI 代码。看完预览，勾选“我亲自看过预览”，就可以复制或下载了。
 
-SwiftUI 代码可以直接粘贴到在线 SwiftUI 预览里查看。第一版只保证登录页、设置页、列表页；地图、图表、复杂动画还没做。
+## 怎么拿到安卓界面（三种方式）
 
-## 下次再用
+**方式 A：从手机直接读取（推荐，最准，不用 AI）**
 
-关掉黑色窗口后，下次重新做“第一步”的第 3 点打开黑色窗口，然后只需要再输入两行：
+1. 手机：设置 → 关于手机 → 连续点“版本号”7 次，打开开发者模式。再到“开发者选项”里打开“USB 调试”（小米、OPPO、vivo 等手机还要打开“USB 安装”）。
+2. 用数据线连电脑，**只连这一台手机**。手机弹出“允许 USB 调试吗”，点允许。
+3. 让手机停在你想转换的那个界面，在网页点“从手机读取当前界面”。第一次会自动在手机上装一个小工具，手机上如果弹窗，请点允许，多等一会儿。
+
+**方式 B：选文件**
+已经有 uiautomator 导出的 UI 树 XML 文件，就在“选文件”里选它（可以同时选对应的截图，一起显示在左边），点“开始转换”。这一条也不用 AI。
+
+**方式 C：只有一张截图**
+只选截图（PNG/JPG）点“开始转换”，会用 AI 看图识别，需要先开启 AI（见下面）。
+
+## 可选：开启 AI 补漏
+
+不开启也完全能用。要开启的话：
+
+1. 打开 https://console.anthropic.com ，注册并登录，在 “API Keys” 里创建一个密钥，复制它。账户里要先充一点余额，按用量收费。
+2. 在黑色窗口（`android-to-ios-v1.1` 文件夹里）输入下面两行，每行按一次回车：
 
 ```
-set ANTHROPIC_API_KEY=sk-ant-你的密钥
-python app.py
+copy .env.example .env
+notepad .env
 ```
 
-想省掉第一行：输入 `setx ANTHROPIC_API_KEY sk-ant-你的密钥`，回车，然后关掉黑色窗口、重新打开一个，以后就只需要输入 `python app.py`。
+3. 记事本会打开 `.env`。把 `ANTHROPIC_API_KEY=` 后面填上你的密钥（等号后面直接写，不要加引号和空格），保存，关掉记事本。
+4. 关掉黑色窗口里正在运行的程序（按 Ctrl+C），重新输入 `python app.py`。启动信息里会显示 “AI 补漏：已开启”。
 
-## 没有密钥，也能先试试
+**密钥只放在 `.env` 里，不要写进代码，不要发给别人，也不要把 `.env` 打包发出去。**
 
-跳过第三步的 1、2 点，直接输入 `python app.py`，打开网页后点“载入示例”，就能看到后面的 SwiftUI 代码和 iOS 预览是怎么生成的。
+## 映射表（安卓组件 → iOS 组件）
+
+| 安卓组件 | JSON 类型 | iOS / SwiftUI |
+| --- | --- | --- |
+| Toolbar / MaterialToolbar（顶部栏） | `navbar` | Navigation Bar（`.navigationTitle` + `.inline`） |
+| BottomNavigationView（底部导航） | `tabbar` | Tab Bar（`TabView` + `.tabItem`，图标按标签文字自动选系统图标） |
+| Button / MaterialButton / FloatingActionButton | `button` | `Button` + `.borderedProminent`（iOS 蓝色按钮） |
+| EditText / TextInputEditText | `textfield` | `TextField` |
+| Switch / SwitchCompat / CheckBox 等 | `toggle` | `Toggle` |
+| TextView | `text` | `Text`（屏幕上方的第一段文字当大标题 `title`） |
+| RecyclerView / ListView 的每一行 | `listitem`（带开关的行是 `toggle`） | `List` 里的行（带 `>` 箭头） |
+| 没见过的自定义组件 | `unknown`（红色） | 先按 `Text` 处理，可手动改类型，或用 AI 猜 |
+
+想支持新组件：打开 `converter.py`，在最上面的 `CLASS_MAP` 里加一行就行。
 
 ## 文件夹里都是什么
 
 | 文件 | 作用 |
 | --- | --- |
-| `app.py` | 网站程序，负责接收截图、返回结果 |
-| `converter.py` | 核心：识别截图、生成 SwiftUI 代码、画 iOS 风格图片 |
+| `app.py` | 网站程序，负责接收请求、返回结果 |
+| `converter.py` | 核心：UI 树转 JSON、映射表、生成 SwiftUI、画 iOS 图片、AI 补漏 |
 | `requirements.txt` | 需要安装的小工具清单 |
+| `.env.example` | AI 密钥文件的模板（复制成 `.env` 再填） |
 | `templates/index.html` | 网页 |
 | `static/style.css` | 网页的样子 |
 | `static/app.js` | 网页上的按钮动作 |
-| `uploads/` | 你上传过的截图会存在这里 |
+| `uploads/` | 上传的截图、XML，以及从手机读取的界面会存在这里 |
 | `outputs/` | 生成结果：`ios-screenshot.png`、`ContentView.swift`、`page.json`（每次生成会覆盖） |
 
 ## 常见问题
 
 - **提示 “python 不是内部或外部命令”**：安装 Python 时没勾 “Add python.exe to PATH”。重新运行安装包，选 Modify 或重装，并勾上。
-- **提示密钥不对**：回到第三步，重新复制完整的密钥。注意每次新开黑色窗口，都要重新输入 `set` 那一行（或用上面的 `setx`）。
-- **提示连不上 Claude 服务器**：检查网络；平时靠代理上网的话，先打开代理再启动。
+- **点“从手机读取”提示连不上**：确认只连了一台手机、USB 调试已打开、手机上点了允许；换一根数据线试试。实在不行，先用“载入示例”或“选文件”。
 - **提示端口被占用**：之前的黑色窗口还开着，先把它关掉再启动。
-- **识别得不准**：这很正常，在中间手动改文字和类型，再点“重新生成”。
-- **想换模型**：先输入 `set ANTHROPIC_MODEL=模型名`，再输入 `python app.py`。默认用的是 `claude-sonnet-5-5`。
-- **预览里的字体和真 iPhone 不完全一样**：Windows 没有苹果字体，预览用的是微软雅黑；SwiftUI 代码放到 iPhone 上就是真正的苹果字体。
-- **隐私**：识别时，截图会被发送给 Claude。不要上传带有个人隐私或密码的截图。
+- **AI 提示密钥不对 / 连不上**：检查 `.env` 里的密钥是否完整；平时靠代理上网的话，先打开代理再启动。
+- **想换 AI 模型**：在 `.env` 里加一行 `ANTHROPIC_MODEL=模型名`，重启程序。默认用 `claude-sonnet-5-5`。
+- **预览里的字体和图标和真 iPhone 不完全一样**：Windows 没有苹果字体，预览用微软雅黑，Tab Bar 图标用方块占位；SwiftUI 代码放到 iPhone 上会是真正的苹果字体和系统图标。
+- **隐私**：用 AI 时，截图或清单会发给 Claude；不用 AI 时，所有数据都只在你自己的电脑上。
+- **第一版范围**：只保证登录页、设置页、列表页；地图、图表、复杂动画还没做。

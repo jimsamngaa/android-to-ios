@@ -3,40 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>安卓截图转 iOS 界面</title>
+  <title>安卓截图转 iOS 界面 v1.1</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <header>
-    <h1>安卓截图转 iOS 界面</h1>
-    <p>上传截图，识别成清单，生成 SwiftUI 代码和 iOS 风格预览。</p>
+    <h1>安卓截图转 iOS 界面 v1.1</h1>
+    <p>核心用规则和模板，不用 AI；AI 只在需要时补漏。</p>
   </header>
   <main>
     <section>
-      <h2>1 上传安卓截图</h2>
-      <input type="file" id="file" accept="image/png,image/jpeg">
-      <div class="bar"><button id="btn-analyze" class="primary">识别这张截图</button></div>
-      <p id="status1" class="hint">支持 PNG、JPG。</p>
-      <img id="original" alt="上传的安卓截图" hidden>
+      <h2>1 拿到安卓界面</h2>
+      <p class="hint">推荐：直接从手机读取真实的 UI 树（最准，不用 AI）。</p>
+      <div class="bar"><button id="btn-device" class="primary">从手机读取当前界面</button></div>
+      <p class="hint">或者选文件：UI 树 XML 和/或截图（可以一起选）。只有截图时才会用 AI。</p>
+      <input type="file" id="files" accept=".xml,image/png,image/jpeg" multiple>
+      <div class="bar">
+        <button id="btn-files">开始转换</button>
+        <button id="btn-sample">载入示例 UI 树</button>
+      </div>
+      <p id="status1" class="hint"></p>
+      <img id="original" alt="安卓截图" hidden>
     </section>
     <section>
-      <h2>2 识别清单（可以改）</h2>
-      <p class="hint">改完文字或类型后，点“重新生成”。还没有内容？先识别截图，或点“载入示例”。</p>
+      <h2>2 清单（可以改）</h2>
+      <p class="hint">黄色 = AI 给的，红色 = 规则表里没有的，请人工确认。改完点“重新生成”。</p>
       <label class="page">页面名 <input type="text" id="page"></label>
       <div id="rows"></div>
       <div class="bar">
         <button id="btn-add">+ 添加一项</button>
-        <button id="btn-sample">载入示例</button>
         <button id="btn-generate" class="primary">重新生成</button>
       </div>
+      <fieldset class="ai-box">
+        <legend>AI 补漏（可选）</legend>
+        <button id="btn-classify">用 AI 猜未知组件</button>
+        <div class="bar">
+          <input type="text" id="tweak" placeholder="例如：把保存按钮改得再圆一点">
+          <button id="btn-tweak">一句话微调</button>
+        </div>
+        <p id="status3" class="hint"></p>
+      </fieldset>
       <pre id="json"></pre>
     </section>
     <section>
       <h2>3 iOS 预览</h2>
       <div class="phone">
         <img id="preview" alt="iOS 风格预览" hidden>
-        <p id="placeholder">识别或点“重新生成”后，这里显示 iOS 界面</p>
+        <p id="placeholder">转换后，这里显示 iOS 界面</p>
       </div>
+      <label class="check"><input type="checkbox" id="accept"> 我亲自看过预览：像 iOS，能用</label>
     </section>
     <section class="wide">
       <h2>4 SwiftUI 代码</h2>
