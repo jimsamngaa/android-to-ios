@@ -1,0 +1,31 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f3f4f6; color: #1d1d1f; font: 15px/1.5 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; }
+header { max-width: 1300px; margin: 0 auto; padding: 18px 16px 0; }
+h1 { font-size: 22px; margin: 0 0 2px; }
+h2 { font-size: 16px; margin: 0 0 10px; }
+header p, .hint { color: #6e6e73; margin: 0; }
+p.hint { margin-top: 8px; }
+main { display: grid; grid-template-columns: minmax(200px, .8fr) minmax(280px, 1fr) 440px; gap: 16px; max-width: 1300px; margin: 0 auto; padding: 16px; align-items: start; }
+@media (max-width: 1050px) { main { grid-template-columns: 1fr; } }
+section { background: #fff; border: 1px solid #e3e4e8; border-radius: 14px; padding: 14px; min-width: 0; }
+section.wide { grid-column: 1 / -1; }
+button, select, input[type=text] { font: inherit; }
+button { border: 1px solid #d9dadf; background: #f6f6f8; border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+button.primary { background: #007aff; border-color: #007aff; color: #fff; font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid #007aff; outline-offset: 2px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+#original { display: block; max-width: 100%; max-height: 520px; margin: 10px auto 0; border: 1px solid #e3e4e8; border-radius: 8px; }
+#original[hidden], #preview[hidden], #placeholder[hidden] { display: none; }
+.page { display: flex; gap: 8px; align-items: center; margin: 8px 0 10px; }
+.page input { flex: 1; min-width: 0; }
+.row { display: flex; gap: 6px; margin-bottom: 6px; }
+.row input { flex: 1; min-width: 0; }
+.row select, input[type=text] { border: 1px solid #d9dadf; background: #f6f6f8; border-radius: 8px; padding: 6px 8px; }
+.row button { padding: 4px 10px; }
+pre, textarea { margin: 10px 0 0; padding: 10px; width: 100%; background: #f6f6f8; border: 1px solid #e3e4e8; border-radius: 8px; font: 12px/1.5 Consolas, monospace; }
+pre { overflow: auto; max-height: 220px; }
+textarea { height: 280px; resize: vertical; }
+.phone { position: relative; width: 100%; max-width: 390px; aspect-ratio: 390 / 844; margin: 10px auto; border-radius: 46px; box-shadow: 0 0 0 10px #1c1c1e; background: #f2f2f7; overflow: hidden; }
+.phone img { display: block; width: 100%; height: 100%; }
+#placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 30px; text-align: center; color: #8e8e93; }

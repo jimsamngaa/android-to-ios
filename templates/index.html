@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>安卓截图转 iOS 界面</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <h1>安卓截图转 iOS 界面</h1>
+    <p>上传截图，识别成清单，生成 SwiftUI 代码和 iOS 风格预览。</p>
+  </header>
+  <main>
+    <section>
+      <h2>1 上传安卓截图</h2>
+      <input type="file" id="file" accept="image/png,image/jpeg">
+      <div class="bar"><button id="btn-analyze" class="primary">识别这张截图</button></div>
+      <p id="status1" class="hint">支持 PNG、JPG。</p>
+      <img id="original" alt="上传的安卓截图" hidden>
+    </section>
+    <section>
+      <h2>2 识别清单（可以改）</h2>
+      <p class="hint">改完文字或类型后，点“重新生成”。还没有内容？先识别截图，或点“载入示例”。</p>
+      <label class="page">页面名 <input type="text" id="page"></label>
+      <div id="rows"></div>
+      <div class="bar">
+        <button id="btn-add">+ 添加一项</button>
+        <button id="btn-sample">载入示例</button>
+        <button id="btn-generate" class="primary">重新生成</button>
+      </div>
+      <pre id="json"></pre>
+    </section>
+    <section>
+      <h2>3 iOS 预览</h2>
+      <div class="phone">
+        <img id="preview" alt="iOS 风格预览" hidden>
+        <p id="placeholder">识别或点“重新生成”后，这里显示 iOS 界面</p>
+      </div>
+    </section>
+    <section class="wide">
+      <h2>4 SwiftUI 代码</h2>
+      <textarea id="code" readonly spellcheck="false"></textarea>
+      <div class="bar">
+        <button id="btn-copy">复制 SwiftUI 代码</button>
+        <button id="btn-swift">下载 SwiftUI 代码文件</button>
+        <button id="btn-png" class="primary">下载 iOS 界面截图 PNG</button>
+        <span id="status2" class="hint"></span>
+      </div>
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
