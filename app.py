@@ -86,6 +86,8 @@ def from_files():
             data, notes = converter.tree_to_json(fh.read())
         return result(data, notes, shot_name)
     if shot_path:
+        if not converter.ai_ready():
+            return fail("只有截图、没有 UI 树，需要 AI 识别，但 AI 还没开启。请按 README 的“可选：开启 AI 补漏”设置，或改用“从手机读取”、“载入示例 UI 树”。")
         data = converter.ai_screenshot(shot_path)
         return result(data, ["只有截图、没有 UI 树，这一步用了 AI。黄色是 AI 给的，请人工确认。"], shot_name)
     return fail("请选择 UI 树 XML 文件，或者 PNG/JPG 截图。")
@@ -123,6 +125,8 @@ def ai_tweak():
 def generate():
     """规则：JSON 清单 -> SwiftUI 代码 + iOS 风格图片，存进 outputs/。"""
     data = converter.normalize(request.get_json(silent=True))
+    if not data["items"]:  # 空清单只会画出一个空白的“页面”，不如直接说清楚
+        return fail("清单是空的，没有东西可以生成。请先在左边转换截图或 UI 树，或点“载入示例 UI 树”。")
     code = converter.to_swiftui(data)
     with RENDER_LOCK:  # 一次只画一张图
         converter.render_png(data, os.path.join(OUTPUTS, "ios-screenshot.png"))

@@ -4,7 +4,7 @@ const TYPES = { navbar: "顶部栏", title: "大标题", text: "文字", textfie
 let data = { page: "", items: [] };
 let ready = false;
 
-const say = (id, message) => { $(id).textContent = message; };
+const say = (id, message, bad) => { $(id).textContent = message; $(id).classList.toggle("error", !!bad); };  // bad=true 显示红字
 
 function changed() {  // 内容一改，之前的验收就作废
   $("accept").checked = false;
@@ -57,16 +57,17 @@ const post = (url, obj, seconds) => callApi(url, { method: "POST", headers: { "C
 
 async function run(id, text, work) {
   say(id, text);
-  try { await work(); } catch (e) { say(id, e.message); }
+  try { await work(); } catch (e) { say(id, e.message, true); }
 }
 
 // 规则：生成 SwiftUI 代码和 iOS 预览图（不用 AI）
-let generating = false;
+let generating = false, again = false;
 async function generate() {
-  if (generating) return;  // 正在生成时，再点没用，避免同时画两张
+  if (generating) { again = true; return; }  // 正在生成时又来了：等这张画完，再按最新内容画一次
+  const note = (m, bad) => { say("status2", m, bad); say("status4", m, bad); };  // 结果同时显示在按钮旁边和下面
+  if (!data.items.length) return note("清单是空的，没有东西可以生成。请先在左边转换截图或 UI 树，或点“载入示例 UI 树”。", true);
   generating = true;
   $("btn-generate").disabled = true;
-  const note = (m) => { say("status2", m); say("status4", m); };  // 结果同时显示在按钮旁边和下面
   note("生成中…");
   try {
     const body = await post("/api/generate", data, 20);
@@ -79,10 +80,11 @@ async function generate() {
     ready = true;
     note("已生成（" + new Date().toLocaleTimeString() + "）。请看一眼预览，没问题再勾选“我亲自看过”。");
   } catch (e) {
-    note(e.message);
+    note(e.message, true);
   }
   generating = false;
   $("btn-generate").disabled = false;
+  if (again) { again = false; generate(); }
 }
 $("preview").onerror = () => {
   ready = false;
@@ -111,7 +113,7 @@ $("files").onchange = () => {  // 先告诉你会走哪条路
 
 $("btn-files").onclick = () => {
   const files = $("files").files;
-  if (!files.length) return say("status1", "请先选文件。");
+  if (!files.length) return say("status1", "请先选文件。", true);
   const form = new FormData();
   for (const f of files) form.append("files", f);
   run("status1", "转换中…", async () => loaded(await callApi("/api/from-files", { method: "POST", body: form }), "status1"));

@@ -145,6 +145,11 @@ def _bounds(n):
     return v if len(v) == 4 else [0, 0, 0, 0]
 
 
+def _area(n):
+    l, t, r, b = _bounds(n)
+    return max(r - l, 0) * max(b - t, 0)
+
+
 def _label(n):
     return (n.get("text") or n.get("hint") or n.get("content-desc") or "").strip()
 
@@ -162,7 +167,11 @@ def tree_to_json(xml_text):
     nodes = list(root.iter("node"))
     if not nodes:
         raise AppError("XML 里没有找到界面元素（<node>）。")
-    W, H = _bounds(nodes[0])[2] or 1080, _bounds(nodes[0])[3] or 2400
+    # 手机可能同时有好几个窗口（状态栏、键盘、悬浮窗……）：只取最大的那个应用窗口，不再只看第一个
+    windows = (root.findall("node") if root.tag == "hierarchy" else [root]) or [nodes[0]]
+    windows = [w for w in windows if w.get("package") not in ("com.android.systemui", "com.github.uiautomator")] or windows
+    main = max(windows, key=_area)
+    W, H = _bounds(main)[2] or 1080, _bounds(main)[3] or 2400
     found = []
 
     def emit(n, kind, text, **extra):
@@ -212,7 +221,7 @@ def tree_to_json(xml_text):
             for c in n:
                 visit(c)
 
-    visit(nodes[0])
+    visit(main)
     found.sort(key=lambda it: (it["_y"], it["_x"]))  # 按从上到下排
     items = []
     for it in found:  # 开关前面紧挨着的文字，是开关的名字
@@ -300,7 +309,10 @@ def ai_screenshot(path):
     for it in data.get("items") or []:
         if isinstance(it, dict):
             it["src"] = "ai"
-    return normalize(data)
+    data = normalize(data)
+    if not data["items"]:
+        raise AppError("AI 没有从这张截图里识别出任何元素。请换一张更清晰的截图，或再点一次“开始转换”。")
+    return data
 
 
 def ai_classify(data):
@@ -332,6 +344,8 @@ def ai_tweak(data, instruction):
               "不要发明其他字段。\n用户要求：%s\nJSON：%s") % (
         ", ".join(TYPES), instruction, json.dumps(data, ensure_ascii=False))
     new = normalize(_json_in(_claude([{"type": "text", "text": prompt}], 3000)))
+    if not new["items"]:
+        raise AppError("AI 返回了空清单，已保留原来的内容。请换个说法再试。")
     old = [{k: v for k, v in it.items() if k != "src"} for it in data["items"]]
     for it in new["items"]:  # 被 AI 改过或新加的项，标上 ai，提醒人工确认
         if {k: v for k, v in it.items() if k != "src"} not in old:
